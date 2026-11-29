@@ -890,8 +890,10 @@ function pintarAvisoViento(spot) {
   if (!caja) return;
   if (spot.propio || !vientoListo()) { caja.innerHTML = ""; return; }
   const activo = !!misAvisosViento()[spot.id];
+  const avisoIphone = esIphone() && !esAppInstalada() ? `<p class="aviso">${t("viento_iphone_nota")} <a href="instalar.html" target="_blank">${t("pie4")}</a></p>` : "";
   caja.innerHTML = `<h3>${t("viento_tit")}</h3><p class="aviso" style="margin-top:0">${t("viento_txt")}</p>
-    <button class="btn ${activo ? "sec" : ""} peq" id="btnAvisoViento">${activo ? t("viento_quitar") : t("viento_avisar")}</button>`;
+    <button class="btn ${activo ? "sec" : ""} peq" id="btnAvisoViento">${activo ? t("viento_quitar") : t("viento_avisar")}</button>
+    ${avisoIphone}`;
   $("#btnAvisoViento").onclick = async () => {
     const b = $("#btnAvisoViento"); b.disabled = true;
     const mios = misAvisosViento();
