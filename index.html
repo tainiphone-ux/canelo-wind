@@ -61,6 +61,11 @@ h2.isla { font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color
 .compartir { border: 0; background: var(--brand); color: #fff; border-radius: 999px; padding: 8px 14px; font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap; box-shadow: 0 4px 12px rgba(154,68,22,.25); }
 .compartir:active { transform: scale(.96); }
 .aviso-copiado { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #2A1E16; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 40; box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+.tarjeta-instalar { position: fixed; left: 16px; right: 16px; bottom: 16px; max-width: 420px; margin: 0 auto; background: #2A1E16; color: #fff; padding: 16px 18px; border-radius: 16px; font-size: 14px; z-index: 40; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+.tarjeta-instalar p { margin: 0 24px 10px 0; line-height: 1.35; }
+.tarjeta-instalar .fila { display: flex; gap: 10px; }
+.tarjeta-instalar .btn.sec { background: rgba(255,255,255,.15); color: #fff; text-decoration: none; text-align: center; flex: 1; }
+.cerrar-instalar { position: absolute; top: 10px; right: 12px; background: none; border: 0; color: #fff; font-size: 16px; opacity: .7; cursor: pointer; }
 .flecha { display: inline-block; transition: transform .2s; }
 /* Ficha del spot */
 .volver { background: none; border: 0; color: var(--brand); font-size: 15px; cursor: pointer; padding: 0; margin-bottom: 8px; }
@@ -392,8 +397,10 @@ function pintarLista() {
   document.querySelectorAll("[data-dep]").forEach(e => e.onclick = () => { filtroDeporte = e.dataset.dep; pintarLista(); });
   document.querySelectorAll("[data-fav]").forEach(e => e.onclick = (ev) => {
     ev.stopPropagation(); const id = e.dataset.fav;
-    favoritos = favoritos.includes(id) ? favoritos.filter(x => x !== id) : [...favoritos, id];
+    const nuevo = !favoritos.includes(id);
+    favoritos = nuevo ? [...favoritos, id] : favoritos.filter(x => x !== id);
     guardar("favoritos", favoritos); pintarLista();
+    if (nuevo) avisarInstalarFavorito();
   });
   document.querySelectorAll(".spot").forEach(e => e.onclick = () => { location.hash = "spot=" + e.dataset.id; });
   document.querySelectorAll("[data-borrar]").forEach(e => e.onclick = (ev) => {
@@ -546,8 +553,10 @@ function dibujarSpot(spot) {
   $("#compartirSpot").onclick = () => spot.propio ? pasarMiSpot(spot) : compartirSpot(spot, evAhora, c);
   if (spot.propio) { $("#editarMio").onclick = () => abrirFormMiSpot(spot); $("#borrarMio").onclick = () => borrarMiSpot(spot); }
   $("#favSpot").onclick = () => {
-    favoritos = favoritos.includes(spot.id) ? favoritos.filter(x => x !== spot.id) : [...favoritos, spot.id];
+    const nuevo = !favoritos.includes(spot.id);
+    favoritos = nuevo ? [...favoritos, spot.id] : favoritos.filter(x => x !== spot.id);
     guardar("favoritos", favoritos); dibujarSpot(spot);
+    if (nuevo) avisarInstalarFavorito();
   };
   grafica(H, dia);
   pintarMareas(spot, dia, v.daily, diaElegido);
@@ -1047,6 +1056,25 @@ const seVeDentro = (url) => { try { const h = new URL(url).hostname; return SE_V
 const nombreWeb = (url) => { try { return new URL(url).hostname.replace(/^www\.|^en\.|^es\./, ""); } catch (e) { return t("esa_web"); } };
 const esAppInstalada = () => window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
 const esIphone = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+const esAndroid = () => /android/i.test(navigator.userAgent);
+// Vídeos de «cómo instalar» publicados en Instagram (uno por sistema)
+const VIDEO_INSTALAR = { iphone: "https://www.instagram.com/p/DfnJkZtk_NV/", android: "https://www.instagram.com/p/DfnKwwpDisK/" };
+// Al marcar el primer favorito sin tener la app instalada, una tarjeta (una sola vez) con el vídeo de cómo instalarla
+function avisarInstalarFavorito() {
+  if (esAppInstalada() || leer("vistoAvisoFav", false) || document.querySelector(".tarjeta-instalar")) return;
+  guardar("vistoAvisoFav", true);
+  const f = document.createElement("div");
+  f.className = "tarjeta-instalar";
+  f.innerHTML = `<button class="cerrar-instalar" aria-label="${t("cerrar")}">✕</button>
+    <p>${t("fav_instalar_nota")}</p>
+    <div class="fila">
+      <a class="btn sec peq" href="${VIDEO_INSTALAR.iphone}" target="_blank" rel="noopener">📱 iPhone</a>
+      <a class="btn sec peq" href="${VIDEO_INSTALAR.android}" target="_blank" rel="noopener">🤖 Android</a>
+    </div>`;
+  document.body.appendChild(f);
+  f.querySelector(".cerrar-instalar").onclick = () => f.remove();
+  setTimeout(() => f.remove(), 15000);
+}
 function enlace(url, texto) {
   const dentro = seVeDentro(url);
   return `<a href="${esc(url)}" target="_blank" rel="noopener" class="ext" data-dentro="${dentro ? 1 : 0}">${texto}<span>${dentro ? "📲" : "↗"}</span></a>`;
