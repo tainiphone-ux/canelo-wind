@@ -492,6 +492,8 @@ function dibujarSpot(spot) {
     </div>
   </div>
 
+  <div class="caja" id="cajaAvisoViento"></div>
+
   <div class="caja"><h3>${t("prev_dias")}</h3>
     <div class="dias">${resumen.map((r, i) => `<button class="dia ${i === diaElegido ? "on" : ""}" data-dia="${i}">
       <div class="d">${nombreDia(r.d, i)}</div><div class="m" style="background:${color(r.max)}">${conv(r.max)}·${conv(r.racha)}</div><div style="margin-top:4px">${notaHtml(r.mejor, true)}</div></button>`).join("")}</div>
@@ -549,6 +551,7 @@ function dibujarSpot(spot) {
   };
   grafica(H, dia);
   pintarMareas(spot, dia, v.daily, diaElegido);
+  pintarAvisoViento(spot);
   pintarAvisosDia(spot, dia, olaEn);
   pintarQuedadasSpot(spot);
   pintarReportar(spot);
@@ -877,6 +880,40 @@ async function pedirAvisos(boton) {
 }
 function botonAvisarme(id) {
   return pushListo() ? `<button class="btn sec peq" id="${id}">${t("push_avisarme")}</button>` : "";
+}
+
+// ---------- Avisarme si viene viento bueno en un spot (Apps Script «viento_avisos.gs») ----------
+const vientoListo = () => !!(CONFIG.vientoApp && CONFIG.vientoApp.url) && pushListo();
+const misAvisosViento = () => leer("misAvisosViento", {});
+function pintarAvisoViento(spot) {
+  const caja = $("#cajaAvisoViento");
+  if (!caja) return;
+  if (spot.propio || !vientoListo()) { caja.innerHTML = ""; return; }
+  const activo = !!misAvisosViento()[spot.id];
+  caja.innerHTML = `<h3>${t("viento_tit")}</h3><p class="aviso" style="margin-top:0">${t("viento_txt")}</p>
+    <button class="btn ${activo ? "sec" : ""} peq" id="btnAvisoViento">${activo ? t("viento_quitar") : t("viento_avisar")}</button>`;
+  $("#btnAvisoViento").onclick = async () => {
+    const b = $("#btnAvisoViento"); b.disabled = true;
+    const mios = misAvisosViento();
+    try {
+      if (mios[spot.id]) {
+        await llamarVientoApp("dejar_viento", { spotId: spot.id, token: miPushToken() });
+        delete mios[spot.id]; guardar("misAvisosViento", mios);
+      } else {
+        const token = await pedirAvisos(b);
+        if (!token) { b.disabled = false; return; }
+        await llamarVientoApp("seguir_viento", { spotId: spot.id, token });
+        mios[spot.id] = true; guardar("misAvisosViento", mios);
+      }
+      pintarAvisoViento(spot);
+    } catch (e) { avisoCorto(t("push_error")); b.disabled = false; }
+  };
+}
+async function llamarVientoApp(accion, datos) {
+  const r = await fetch(CONFIG.vientoApp.url, { method: "POST", body: JSON.stringify({ accion, ...datos }) });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || "error");
+  return j;
 }
 
 // ---------- Apuntarse y chat de las quedadas (Apps Script privado: nadie ve nombres de email ni teléfono) ----------

@@ -58,4 +58,9 @@ const CONFIG = {
     },
     vapidKey: "BDdibPNHi_LSf7moyU2bK_6Bzg4-a7A9R15ZJno5LNkuEkFZXJrlX2dpwivF7OmkXCBof7QB1WaTgNPYw_8acYs",
   },
+  // Avisos de viento: Apps Script «Canelo Wind · Avisos de viento» (herramientas/viento_avisos.gs), publicado
+  // como aplicación web. Vacío = el botón "Avisarme" no sale en la app.
+  vientoApp: {
+    url: "https://script.google.com/macros/s/AKfycbzhmvzHKVBT_D4KK4w_qgL0suTmVdnZMh55_R262xwBbKMe1Mm0DJug_YsQiqmHb57V/exec",
+  },
 };
